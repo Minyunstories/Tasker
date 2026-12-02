@@ -14,6 +14,20 @@ export function ListsPage({ data }: { data: TodoSnapshot }) {
       </header>
       <ul className="list-overview">
         <li>
+          <Link to="/suche">
+            <Icon name="search" size={20} />
+            <span>Suche</span>
+          </Link>
+        </li>
+        <li>
+          <Link to="/rueckblick">
+            <Icon name="chart" size={20} />
+            <span>Rückblick</span>
+          </Link>
+        </li>
+      </ul>
+      <ul className="list-overview">
+        <li>
           <Link to="/liste/eingang">
             <Icon name="inbox" size={20} />
             <span>Eingang</span>

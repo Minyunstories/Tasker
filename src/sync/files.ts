@@ -1,21 +1,24 @@
-import type { Base, Category, Pref, Task } from '../model/types'
+import type { Base, Category, Pref, Section, Task } from '../model/types'
 
 export interface AllRecords {
   categories: Category[]
   tasks: Task[]
   prefs: Pref[]
+  sections: Section[]
 }
 
 export type StoreName = keyof AllRecords
-export const RECORD_STORES: StoreName[] = ['categories', 'tasks', 'prefs']
+export const RECORD_STORES: StoreName[] = ['categories', 'tasks', 'prefs', 'sections']
 
 export const MARKER_PATH = 'aufgaben/.minyuntodo.json'
 const CATEGORIES_PATH = 'aufgaben/kategorien.json'
 const PREFS_PATH = 'aufgaben/einstellungen.json'
+const SECTIONS_PATH = 'aufgaben/abschnitte.json'
 
 function storeOf(path: string): StoreName | null {
   if (path === CATEGORIES_PATH) return 'categories'
   if (path === PREFS_PATH) return 'prefs'
+  if (path === SECTIONS_PATH) return 'sections'
   if (/^aufgaben\/aufgaben\/\d{4}-\d{2}\.json$/.test(path)) return 'tasks'
   return null
 }
@@ -64,6 +67,7 @@ export function recordsToFiles(all: AllRecords): Map<string, string> {
   const files = new Map<string, string>()
   if (all.categories.length > 0) files.set(CATEGORIES_PATH, listFile([...all.categories].sort(byId)))
   if (all.prefs.length > 0) files.set(PREFS_PATH, listFile([...all.prefs].sort(byId)))
+  if (all.sections.length > 0) files.set(SECTIONS_PATH, listFile([...all.sections].sort(byId)))
   const months = new Map<string, Task[]>()
   for (const task of all.tasks) {
     const month = monthOfTask(task)
@@ -86,6 +90,7 @@ function isValid(store: StoreName, r: Base): boolean {
   const x = r as unknown as Record<string, unknown>
   if (store === 'categories') return r.deleted === true || typeof x.name === 'string'
   if (store === 'prefs') return true
+  if (store === 'sections') return r.deleted === true || (typeof x.name === 'string' && typeof x.categoryId === 'string')
   if (typeof x.createdAt !== 'string') return false
   // A cleaned-up task keeps only what is needed to tell other devices.
   if (r.deleted) return true
@@ -101,7 +106,7 @@ function isValid(store: StoreName, r: Base): boolean {
 }
 
 export function filesToRecords(files: Map<string, string>): AllRecords & { unreadable: string[] } {
-  const result: AllRecords & { unreadable: string[] } = { categories: [], tasks: [], prefs: [], unreadable: [] }
+  const result: AllRecords & { unreadable: string[] } = { categories: [], tasks: [], prefs: [], sections: [], unreadable: [] }
   for (const [path, text] of files) {
     const store = storeOf(path)
     if (!store) continue

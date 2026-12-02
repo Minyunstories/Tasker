@@ -18,6 +18,8 @@ export default defineConfig({
         description: 'Deine Aufgaben, Listen und Boards.',
         lang: 'de',
         start_url: './',
+        // Android: „Teilen“ → Aufgaben puts the shared text into a new task (src/app/share.ts).
+        share_target: { action: './', method: 'GET', params: { title: 'title', text: 'text', url: 'url' } },
         scope: './',
         display: 'standalone',
         orientation: 'any',

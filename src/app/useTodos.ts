@@ -1,25 +1,30 @@
 import { useEffect, useState } from 'react'
 import { CHANGED_EVENT, listLive, SYNCED_EVENT } from '../storage/db'
 import { ensureStarterCategories } from '../storage/records'
-import type { Category, Pref, Task } from '../model/types'
+import type { Category, Pref, Section, Task } from '../model/types'
 
 export interface TodoSnapshot {
   loaded: boolean
   categories: Category[]
   /** All tasks that are not cleaned up, subtasks included. */
   tasks: Task[]
+  /** Cleaned up with „Aufräumen“: only for the look back. */
+  archived: Task[]
+  sections: Section[]
   /** The shared calendar settings, if any. */
   calendar?: Pref
 }
 
-const EMPTY: TodoSnapshot = { loaded: false, categories: [], tasks: [] }
+const EMPTY: TodoSnapshot = { loaded: false, categories: [], tasks: [], archived: [], sections: [] }
 
 async function load(): Promise<TodoSnapshot> {
-  const [categories, tasks, prefs] = await Promise.all([listLive('categories'), listLive('tasks'), listLive('prefs')])
+  const [categories, all, prefs, sections] = await Promise.all([listLive('categories'), listLive('tasks'), listLive('prefs'), listLive('sections')])
   return {
     loaded: true,
     categories: categories.sort((a, b) => a.order - b.order || a.name.localeCompare(b.name, 'de')),
-    tasks,
+    tasks: all.filter((t) => !t.archived),
+    archived: all.filter((t) => t.archived),
+    sections: sections.sort((a, b) => a.order - b.order || a.name.localeCompare(b.name, 'de')),
     calendar: prefs.find((p) => p.id === 'calendar'),
   }
 }

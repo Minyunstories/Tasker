@@ -147,3 +147,43 @@ body.dragging {
   display: grid;
   gap: 0.4rem;
 }
+
+.column-edit-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.4rem;
+}
+
+.column-edit-list li {
+  display: flex;
+  gap: 0.2rem;
+  align-items: center;
+}
+
+.column-edit-list input {
+  flex: 1;
+  min-width: 0;
+}
+
+.columns-dialog {
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+/* With more than three columns a large screen scrolls sideways too. */
+@media (min-width: 800px) {
+  .board.many {
+    grid-auto-flow: column;
+    grid-template-columns: none;
+    grid-auto-columns: minmax(240px, 1fr);
+    overflow-x: auto;
+  }
+}
+
+@media (min-width: 800px) {
+  .main > .page.board-page {
+    max-width: 1400px;
+  }
+}

@@ -68,7 +68,7 @@ export function CategoriesSection({ data }: { data: TodoSnapshot }) {
           confirmLabel="Löschen"
           onCancel={() => setRemoving(null)}
           onConfirm={() => {
-            void deleteCategory(removing, data.tasks)
+            void deleteCategory(removing, data.tasks, data.sections)
             setRemoving(null)
           }}
         />

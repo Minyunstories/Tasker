@@ -22,6 +22,23 @@ const PRESETS: { key: string; label: string; make: (due: string) => Repeat }[] =
   { key: 'year', label: 'Jedes Jahr', make: () => ({ every: 1, unit: 'year' }) },
 ]
 
+const TIMED_REMINDERS: [number | '', string][] = [
+  ['', 'Zur Uhrzeit'],
+  [10, '10 Minuten vorher'],
+  [30, '30 Minuten vorher'],
+  [60, '1 Stunde vorher'],
+  [120, '2 Stunden vorher'],
+  [1440, '1 Tag vorher'],
+]
+
+/** Whole-day events count from midnight: 360 minutes before is 18:00 the day before. */
+const DAY_REMINDERS: [number | '', string][] = [
+  ['', 'Wie im Kalender eingestellt'],
+  [360, 'Am Vortag um 18 Uhr'],
+  [900, 'Am Vortag um 9 Uhr'],
+  [2340, 'Zwei Tage vorher um 9 Uhr'],
+]
+
 export function TaskSheet({ taskId, data, onClose }: { taskId: string; data: TodoSnapshot; onClose: () => void }) {
   const task = data.tasks.find((t) => t.id === taskId)
   const sheet = useRef<HTMLDivElement>(null)
@@ -133,9 +150,27 @@ function TaskEditor({ task, data, onClose }: { task: Task; data: TodoSnapshot; o
           </label>
           <label className="field">
             <span>Uhrzeit</span>
-            <input type="time" value={task.time ?? ''} disabled={!task.due} onChange={(event) => save({ time: event.target.value || undefined })} />
+            <input
+              type="time"
+              value={task.time ?? ''}
+              disabled={!task.due}
+              onChange={(event) => save({ time: event.target.value || undefined, ...(!!event.target.value !== !!task.time ? { remind: undefined } : {}) })}
+            />
           </label>
         </div>
+
+        {task.due && (
+          <label className="field">
+            <span>Erinnerung im Kalender</span>
+            <select value={task.remind ?? ''} onChange={(event) => save({ remind: event.target.value === '' ? undefined : Number(event.target.value) })}>
+              {(task.time ? TIMED_REMINDERS : DAY_REMINDERS).map(([value, label]) => (
+                <option key={label} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
 
         <label className="field">
           <span>Wiederholen</span>
@@ -172,13 +207,29 @@ function TaskEditor({ task, data, onClose }: { task: Task; data: TodoSnapshot; o
         {!task.parentId && (
           <label className="field">
             <span>Liste</span>
-            <select value={task.categoryId ?? ''} onChange={(event) => save({ categoryId: event.target.value || undefined })}>
+            <select value={task.categoryId ?? ''} onChange={(event) => save({ categoryId: event.target.value || undefined, sectionId: undefined })}>
               <option value="">Eingang</option>
               {data.categories.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name}
                 </option>
               ))}
+            </select>
+          </label>
+        )}
+
+        {!task.parentId && data.sections.some((x) => x.categoryId === task.categoryId) && (
+          <label className="field">
+            <span>Abschnitt</span>
+            <select value={task.sectionId ?? ''} onChange={(event) => save({ sectionId: event.target.value || undefined })}>
+              <option value="">Ohne Abschnitt</option>
+              {data.sections
+                .filter((x) => x.categoryId === task.categoryId)
+                .map((x) => (
+                  <option key={x.id} value={x.id}>
+                    {x.name}
+                  </option>
+                ))}
             </select>
           </label>
         )}

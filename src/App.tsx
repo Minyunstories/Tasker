@@ -8,6 +8,8 @@ import { useCalendarMirror } from './calendar/useCalendarMirror'
 import { ListPage } from './pages/ListPage'
 import { ListsPage } from './pages/ListsPage'
 import { NewPage } from './pages/NewPage'
+import { ReviewPage } from './pages/ReviewPage'
+import { SearchPage } from './pages/SearchPage'
 import { TodayPage } from './pages/TodayPage'
 import { WeekPage } from './pages/WeekPage'
 import { SettingsPage } from './settings/SettingsPage'
@@ -35,6 +37,8 @@ export function AppRoutes() {
         <Route path="/listen" element={phone ? <ListsPage data={data} /> : <Navigate to="/liste/eingang" replace />} />
         <Route path="/liste/:id" element={<ListPage data={data} />} />
         <Route path="/board/:id" element={<BoardPage data={data} />} />
+        <Route path="/suche" element={<SearchPage data={data} />} />
+        <Route path="/rueckblick" element={<ReviewPage data={data} />} />
         <Route path="/einstellungen" element={<SettingsPage data={data} />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

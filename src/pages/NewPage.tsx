@@ -4,10 +4,12 @@ import { today } from '../lib/dates'
 import { dueOn, overdue } from '../model/views'
 import { QuickAdd } from '../tasks/QuickAdd'
 import { Link } from 'react-router-dom'
+import { takeShared } from '../app/share'
 
 /** The phone's start page: straight into writing a new task. */
 export function NewPage({ data }: { data: TodoSnapshot }) {
   const [saved, setSaved] = useState<string | null>(null)
+  const [shared] = useState(() => takeShared() ?? undefined)
   useEffect(() => {
     if (!saved) return
     const timer = setTimeout(() => setSaved(null), 3500)
@@ -26,7 +28,7 @@ export function NewPage({ data }: { data: TodoSnapshot }) {
           ✓ Gespeichert: {saved}
         </p>
       )}
-      <QuickAdd categories={data.categories} big autoFocus onSaved={setSaved} />
+      <QuickAdd categories={data.categories} defaults={shared ? { text: shared } : undefined} big autoFocus onSaved={setSaved} />
       <Link to="/heute" className="today-link">
         Heute: {open === 0 ? 'nichts offen' : open === 1 ? '1 Aufgabe offen' : `${open} Aufgaben offen`} →
       </Link>

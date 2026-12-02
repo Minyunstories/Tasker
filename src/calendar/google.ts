@@ -156,8 +156,12 @@ export function eventFor(task: Task, categories: Category[], parents: Map<string
     ...(lines.length ? { description: lines.join('\n') } : {}),
     start: task.time ? { dateTime: plusMinutes(task.due, task.time, 0), timeZone } : { date: task.due },
     end: task.time ? { dateTime: plusMinutes(task.due, task.time, EVENT_MINUTES), timeZone } : { date: addDays(task.due, 1) },
-    // A task with a time rings at that time; a whole-day task uses the calendar's own setting.
-    reminders: task.time ? { useDefault: false, overrides: [{ method: 'popup', minutes: 0 }] } : { useDefault: true },
+    // A task with a time rings at that time (or earlier); a whole-day task uses its own choice or the calendar's setting.
+    reminders: task.time
+      ? { useDefault: false, overrides: [{ method: 'popup', minutes: task.remind ?? 0 }] }
+      : task.remind !== undefined
+        ? { useDefault: false, overrides: [{ method: 'popup', minutes: task.remind }] }
+        : { useDefault: true },
     status: 'confirmed',
   }
   return { ...body, extendedProperties: { private: { mytasks: '1', hash: simpleHash(stableJson(body)) } } }

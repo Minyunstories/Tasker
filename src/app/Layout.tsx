@@ -1,5 +1,7 @@
-import { useCallback, useState, type ReactNode } from 'react'
-import { NavLink, useMatch } from 'react-router-dom'
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { NavLink, useMatch, useNavigate } from 'react-router-dom'
+import { useIsPhone } from './useIsPhone'
+import { takeShared } from './share'
 import { SyncBadge } from '../sync/SyncBadge'
 import { CalendarBadge } from '../calendar/CalendarBadge'
 import { QuickAdd, type AddDefaults } from '../tasks/QuickAdd'
@@ -19,8 +21,55 @@ export function Layout({ data, children }: { data: TodoSnapshot; children: React
   const closeTask = useCallback(() => setTaskId(null), [])
   const onNew = useMatch('/')
   const inList = useMatch('/liste/:id')?.params.id
+  const inListRef = () => {
+    const match = /^#\/liste\/([^/?]+)/.exec(window.location.hash)
+    return match && match[1] !== 'eingang' ? decodeURIComponent(match[1]) : undefined
+  }
   const inSettings = useMatch('/einstellungen')
   const inBoard = useMatch('/board/:id')
+  const navigate = useNavigate()
+  const phone = useIsPhone()
+
+  // Shared from another app: the phone shows it on its start page, a large screen in the window.
+  useEffect(() => {
+    if (phone) return
+    const text = takeShared()
+    if (text) setAdd({ text })
+  }, [phone])
+
+  // Esc closes the new-task window.
+  useEffect(() => {
+    if (!add) return
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      event.preventDefault()
+      setAdd(null)
+    }
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
+  }, [add])
+
+  // Keys on a large screen: q or n new task, / search, h today, w week.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.ctrlKey || event.metaKey || event.altKey || event.defaultPrevented) return
+      const target = event.target as HTMLElement
+      if (target.closest('input, textarea, select, [contenteditable="true"], [role="dialog"]')) return
+      const go: Record<string, () => void> = {
+        q: () => setAdd({ categoryId: inListRef() }),
+        n: () => setAdd({ categoryId: inListRef() }),
+        '/': () => navigate('/suche'),
+        h: () => navigate('/heute'),
+        w: () => navigate('/woche'),
+      }
+      const action = go[event.key]
+      if (!action) return
+      event.preventDefault()
+      action()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [navigate])
   const count = (id: string) => tasksInList(data.tasks, id).filter((t) => t.status !== 'done').length
 
   return (
@@ -39,6 +88,14 @@ export function Layout({ data, children }: { data: TodoSnapshot; children: React
           <NavLink to="/woche">
             <Icon name="week" size={22} />
             <span>Woche</span>
+          </NavLink>
+          <NavLink to="/suche" className="nav-desktop">
+            <Icon name="search" size={22} />
+            <span>Suche</span>
+          </NavLink>
+          <NavLink to="/rueckblick" className="nav-desktop">
+            <Icon name="chart" size={22} />
+            <span>Rückblick</span>
           </NavLink>
           <NavLink to="/listen" className="nav-lists">
             <Icon name="lists" size={22} />

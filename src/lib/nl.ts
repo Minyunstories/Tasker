@@ -12,6 +12,8 @@ export interface Parsed {
   time?: string
   repeat?: Repeat
   priority?: Priority
+  /** Minutes before, from „1 Std vorher“. */
+  remind?: number
   /** The word after #, as typed (without #). */
   category?: string
   /** The recognised pieces of the input, for showing what was understood. */
@@ -93,6 +95,7 @@ interface State {
   repeat?: Repeat
   priority?: Priority
   category?: string
+  remind?: number
   /** A day for the first time of a repeat, like „jeden 15.“. */
   repeatStart?: string
 }
@@ -245,6 +248,17 @@ const RULES: Rule[] = [
       return true
     },
   },
+  // Reminder before: „1 Std vorher“, „erinnere 30 Minuten vorher“, „einen Tag vorher“
+  {
+    pattern: `(?:erinner(?:e|ung)(?:\\s+mich)?\\s+)?(${NUMBER}|halbe)\\s+(min|minuten|minute|std|stunden|stunde|h|tage|tag)\\.?\\s+(?:vorher|davor)`,
+    apply: (m, s) => {
+      if (s.remind !== undefined) return false
+      const unit = m[2]
+      const n = m[1] === 'halbe' ? 0.5 : toNumber(m[1])
+      s.remind = Math.round(n * (unit.startsWith('min') ? 1 : unit.startsWith('tag') ? 1440 : 60))
+      return true
+    },
+  },
   // Times
   {
     // um 15 Uhr, um 15:30, 9 Uhr, 15.30 Uhr, um 9
@@ -325,5 +339,5 @@ export function parseTask(input: string, now: string): Parsed {
     due = now === toDay(clock) && state.time <= nowTime ? addDays(now, 1) : now
   }
 
-  return { title: title || input.trim(), due, time: state.time, repeat: state.repeat, priority: state.priority, category: state.category, found }
+  return { title: title || input.trim(), due, time: state.time, repeat: state.repeat, priority: state.priority, category: state.category, remind: state.remind, found }
 }

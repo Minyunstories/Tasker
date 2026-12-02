@@ -1,7 +1,7 @@
 import { beforeEach, expect, test } from 'vitest'
 import { today } from '../lib/dates'
 import { clearAll, listAll, listLive } from './db'
-import { cleanUp, createTask, ensureStarterCategories, moveCard, setStatus } from './records'
+import { cleanUp, columnOf, createTask, ensureStarterCategories, moveCard, purgeArchive, saveColumns, setStatus } from './records'
 
 beforeEach(async () => {
   await clearAll()
@@ -30,17 +30,20 @@ test('checking a repeating task makes the next one, also when checked twice', as
   expect(copied[0].status).toBeUndefined()
 })
 
-test('Aufräumen removes only checked tasks, with their subtasks, as small tombstones', async () => {
+test('Aufräumen archives only checked tasks, with their subtasks; old archive is purged', async () => {
   const a = await createTask({ title: 'A', notes: 'lang' })
   await createTask({ title: 'A1', parentId: a.id })
   const b = await createTask({ title: 'B' })
   await setStatus(a, 'done', await listLive('tasks'))
   const all = await listLive('tasks')
   expect(await cleanUp(all, all)).toBe(1)
-  expect((await listLive('tasks')).map((t) => t.title)).toEqual([b.title])
-  const gone = (await listAll('tasks')).filter((t) => t.deleted)
-  expect(gone).toHaveLength(2)
-  expect(gone.every((t) => t.title === undefined && t.notes === undefined)).toBe(true)
+  const after = await listLive('tasks')
+  expect(after.filter((t) => !t.archived).map((t) => t.title)).toEqual([b.title])
+  const archived = after.filter((t) => t.archived)
+  expect(archived.map((t) => t.title).sort()).toEqual(['A', 'A1'])
+  expect(await purgeArchive(archived, 90)).toBe(0)
+  expect(await purgeArchive(archived, 90, new Date(Date.now() + 100 * 86_400_000))).toBe(2)
+  expect((await listAll('tasks')).filter((t) => t.deleted).every((t) => t.title === undefined)).toBe(true)
 })
 
 test('moving a card changes its column and its place', async () => {
@@ -58,4 +61,20 @@ test('moving a card changes its column and its place', async () => {
   expect(column.map((t) => t.title)).toEqual(['Zwei', 'Eins'])
   await moveCard(column[1], 'done', null, [], all)
   expect((await listLive('tasks')).find((t) => t.id === one.id)!.doneAt).toBeTruthy()
+})
+
+test('a board with its own column: cards move there and come back when it is removed', async () => {
+  const board = await createTask({ title: 'Release', board: true })
+  const card = await createTask({ title: 'Trailer', parentId: board.id })
+  await saveColumns(board, [{ id: 'open', name: 'Offen' }, { id: 'review', name: 'Review' }, { id: 'done', name: 'Fertig' }])
+  let all = await listLive('tasks')
+  let b = all.find((t) => t.id === board.id)!
+  await moveCard(all.find((t) => t.id === card.id)!, 'review', null, [], all)
+  all = await listLive('tasks')
+  const moved = all.find((t) => t.id === card.id)!
+  expect(columnOf(moved, b)).toBe('review')
+  expect(moved.status).toBe('doing')
+  await saveColumns(b, [{ id: 'open', name: 'Offen' }, { id: 'done', name: 'Fertig' }])
+  b = (await listLive('tasks')).find((t) => t.id === board.id)!
+  expect(columnOf(moved, b)).toBe('open')
 })

@@ -3,14 +3,15 @@ import { Link, Navigate, useParams } from 'react-router-dom'
 import { useSheet } from '../app/TaskSheetContext'
 import type { TodoSnapshot } from '../app/useTodos'
 import { formatDay, today } from '../lib/dates'
-import { STATUS_LABEL, type Status, type Task } from '../model/types'
+import type { Task } from '../model/types'
+import { parseTask } from '../lib/nl'
 import { subtasksOf } from '../model/views'
-import { createTask, moveCard } from '../storage/records'
+import { boardColumns, columnOf as cardColumn, createTask, moveCard } from '../storage/records'
+import { ColumnsDialog } from './ColumnsDialog'
 import { CleanUpButton } from '../tasks/CleanUpButton'
 import { Icon } from '../ui/Icon'
 import './board.css'
 
-const COLUMNS: Status[] = ['open', 'doing', 'done']
 
 interface Drag {
   id: string
@@ -20,7 +21,7 @@ interface Drag {
   dx: number
   dy: number
   width: number
-  target: { status: Status; beforeId: string | null } | null
+  target: { status: string; beforeId: string | null } | null
 }
 
 /** Touch: hold this long before a card lifts; moving earlier scrolls instead. */
@@ -39,7 +40,8 @@ export function BoardPage({ data }: { data: TodoSnapshot }) {
   const justDragged = useRef(false)
 
   const cards = task ? subtasksOf(task, data.tasks) : []
-  const columnOf = (status: Status) => cards.filter((c) => (c.status ?? 'open') === status)
+  const columnOf = (status: string) => (task ? cards.filter((c) => cardColumn(c, task) === status) : [])
+  const [editColumns, setEditColumns] = useState(false)
 
   const findTarget = useCallback((x: number, y: number, draggedId: string): Drag['target'] => {
     // The column under the finger by its width alone, so a drop below the last card still counts.
@@ -49,7 +51,7 @@ export function BoardPage({ data }: { data: TodoSnapshot }) {
       return x >= rect.left && x <= rect.right
     })
     if (!column) return null
-    const status = column.dataset.column as Status
+    const status = column.dataset.column!
     const items = [...column.querySelectorAll<HTMLElement>('[data-card]')].filter((el) => el.dataset.card !== draggedId)
     const before = items.find((el) => {
       const rect = el.getBoundingClientRect()
@@ -181,19 +183,22 @@ export function BoardPage({ data }: { data: TodoSnapshot }) {
         </Link>
         <h1>{task.title}</h1>
         <CleanUpButton tasks={columnOf('done')} all={data.tasks} />
+        <button type="button" className="icon-button ghost" aria-label="Spalten bearbeiten" title="Spalten bearbeiten" onClick={() => setEditColumns(true)}>
+          <Icon name="columns" size={20} />
+        </button>
         <button type="button" className="icon-button ghost" aria-label="Aufgabe bearbeiten" onClick={() => openTask(task.id)}>
           <Icon name="more" size={20} />
         </button>
       </header>
       <p className="muted small board-hint">Karten ziehen, um sie zu verschieben. Auf dem Handy erst kurz gedrückt halten.</p>
-      <div className="board" ref={scroller}>
-        {COLUMNS.map((status) => {
+      <div className={`board${boardColumns(task).length > 3 ? " many" : ""}`} ref={scroller}>
+        {boardColumns(task).map(({ id: status, name }) => {
           const column = columnOf(status)
           const target = drag?.target?.status === status ? drag.target : null
           return (
-            <section key={status} className={`column column-${status}${target ? ' drop-here' : ''}`} data-column={status} aria-label={STATUS_LABEL[status]}>
+            <section key={status} className={`column column-${status}${target ? ' drop-here' : ''}`} data-column={status} aria-label={name}>
               <h2>
-                {STATUS_LABEL[status]} <span className="count">{column.length}</span>
+                {name} <span className="count">{column.length}</span>
               </h2>
               <ul className="cards">
                 {column.map((card) => (
@@ -215,6 +220,7 @@ export function BoardPage({ data }: { data: TodoSnapshot }) {
           )
         })}
       </div>
+      {editColumns && <ColumnsDialog board={task} onClose={() => setEditColumns(false)} />}
       {drag && dragged && (
         <div className="card ghost-card" style={{ width: drag.width, transform: `translate(${drag.x - drag.dx}px, ${drag.y - drag.dy}px) rotate(2deg)` }} aria-hidden="true">
           <CardContent card={dragged} />
@@ -257,7 +263,7 @@ function Card({ card, onPointerDown, onOpen }: { card: Task; onPointerDown: (eve
   )
 }
 
-function AddCard({ parent, status }: { parent: Task; status: Status }) {
+function AddCard({ parent, status }: { parent: Task; status: string }) {
   const [open, setOpen] = useState(false)
   const [title, setTitle] = useState('')
   if (!open) {
@@ -273,11 +279,23 @@ function AddCard({ parent, status }: { parent: Task; status: Status }) {
       onSubmit={async (event) => {
         event.preventDefault()
         if (!title.trim()) return
-        await createTask({ title: title.trim(), parentId: parent.id, status: status === 'open' ? undefined : status, doneAt: status === 'done' ? new Date().toISOString() : undefined })
+        // Cards understand the same words as tasks: „Trailer schneiden Freitag p1“.
+        const parsed = parseTask(title, today())
+        const builtIn = status === 'open' || status === 'doing' || status === 'done'
+        await createTask({
+          title: parsed.title,
+          due: parsed.due,
+          time: parsed.time,
+          priority: parsed.priority,
+          parentId: parent.id,
+          status: status === 'open' ? undefined : builtIn ? (status as 'doing' | 'done') : 'doing',
+          column: builtIn ? undefined : status,
+          doneAt: status === 'done' ? new Date().toISOString() : undefined,
+        })
         setTitle('')
       }}
     >
-      <input type="text" autoFocus value={title} placeholder="Titel der Karte" aria-label="Titel der Karte" onChange={(e) => setTitle(e.target.value)} onBlur={() => !title.trim() && setOpen(false)} />
+      <input type="text" autoFocus value={title} placeholder="z. B. Trailer schneiden Freitag p1" aria-label="Titel der Karte" onChange={(e) => setTitle(e.target.value)} onBlur={() => !title.trim() && setOpen(false)} />
       <button type="submit" className="primary" disabled={!title.trim()}>
         Hinzufügen
       </button>

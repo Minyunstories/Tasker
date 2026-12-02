@@ -58,3 +58,9 @@ test('words inside other words stay', () => {
   expect(p('Sonntagsbraten planen').due).toBeUndefined()
   expect(p('Do it').due).toBeUndefined()
 })
+
+test('reminders before', () => {
+  expect(p('Meeting morgen 10 Uhr 30 Minuten vorher')).toMatchObject({ title: 'Meeting', time: '10:00', remind: 30 })
+  expect(p('Zug Freitag um 8 erinnere mich 1 Std vorher')).toMatchObject({ title: 'Zug', remind: 60 })
+  expect(p('Geschenk kaufen 24.12. einen Tag vorher')).toMatchObject({ title: 'Geschenk kaufen', remind: 1440 })
+})

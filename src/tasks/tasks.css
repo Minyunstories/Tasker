@@ -639,3 +639,97 @@ code {
   border-radius: 6px;
   overflow-wrap: anywhere;
 }
+
+.progress {
+  display: block;
+  height: 4px;
+  max-width: 220px;
+  margin-top: 0.3rem;
+  border-radius: 4px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+
+.progress > span {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--accent);
+  transition: width 0.3s;
+}
+
+.task-row.done .progress {
+  opacity: 0.5;
+}
+
+.search-examples {
+  margin: 0.75rem 0 1rem;
+}
+
+/* Swiping a row */
+.task-row-wrap {
+  position: relative;
+  list-style: none;
+  touch-action: pan-y;
+  overflow: hidden;
+}
+
+.task-row-wrap .task-row {
+  position: relative;
+  background: var(--bg);
+  transition: transform 0.2s ease-out;
+}
+
+.task-row-wrap .task-row.swiping {
+  transition: none;
+}
+
+.swipe-hint {
+  position: absolute;
+  inset: 0;
+  display: none;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0 1rem;
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.swipe-hint-done {
+  background: rgba(61, 220, 151, 0.18);
+  color: #3ddc97;
+}
+
+.swipe-hint-later {
+  justify-content: flex-end;
+  background: rgba(79, 179, 246, 0.18);
+  color: var(--accent);
+}
+
+.swipe-right .swipe-hint-done,
+.swipe-left .swipe-hint-later {
+  display: flex;
+}
+
+.section-head .count {
+  color: var(--text-muted);
+  font-weight: 500;
+  margin-left: 0.3rem;
+}
+
+.section-tools {
+  display: flex;
+}
+
+.section-tools .icon-button {
+  width: 34px;
+  height: 34px;
+  min-height: 34px;
+}
+
+.add-section {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 1rem;
+}

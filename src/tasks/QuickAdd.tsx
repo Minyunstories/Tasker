@@ -6,6 +6,9 @@ import { createTask } from '../storage/records'
 import { Icon } from '../ui/Icon'
 
 export interface AddDefaults {
+  /** Text to start with, e.g. shared from another app. */
+  text?: string
+  sectionId?: string
   categoryId?: string
   due?: string
   parentId?: string
@@ -21,6 +24,12 @@ interface Props {
   onSaved?: (title: string) => void
 }
 
+export function formatRemind(minutes: number): string {
+  if (minutes % 1440 === 0) return minutes === 1440 ? '1 Tag vorher' : `${minutes / 1440} Tage vorher`
+  if (minutes % 60 === 0) return minutes === 60 ? '1 Std. vorher' : `${minutes / 60} Std. vorher`
+  return `${minutes} Min. vorher`
+}
+
 function findCategory(categories: Category[], word: string | undefined): Category | undefined {
   if (!word) return undefined
   const w = word.toLowerCase()
@@ -32,7 +41,7 @@ function findCategory(categories: Category[], word: string | undefined): Categor
  * priority and category are read from the words and shown below; the pickers overrule them.
  */
 export function QuickAdd({ categories, defaults = {}, big, autoFocus, placeholder, onSaved }: Props) {
-  const [text, setText] = useState('')
+  const [text, setText] = useState(defaults.text ?? '')
   const [literal, setLiteral] = useState(false)
   const [due, setDue] = useState<string | undefined>()
   const [time, setTime] = useState<string | undefined>()
@@ -79,6 +88,8 @@ export function QuickAdd({ categories, defaults = {}, big, autoFocus, placeholde
       time: finalDue ? finalTime : undefined,
       repeat: finalDue ? repeat : undefined,
       priority: finalPriority,
+      remind: finalDue ? parsed?.remind : undefined,
+      sectionId: defaults.parentId || finalCategory !== defaults.categoryId ? undefined : defaults.sectionId,
       categoryId: defaults.parentId ? undefined : finalCategory,
       parentId: defaults.parentId,
     })
@@ -129,6 +140,12 @@ export function QuickAdd({ categories, defaults = {}, big, autoFocus, placeholde
               <button type="button" className="chip-x" aria-label="Wiederholung weglassen" onClick={() => setRepeatOff(true)}>
                 <Icon name="close" size={12} />
               </button>
+            </span>
+          )}
+          {finalDue && parsed?.remind !== undefined && (
+            <span className="chip">
+              <Icon name="bell" size={14} />
+              {formatRemind(parsed.remind)}
             </span>
           )}
           {finalPriority && (

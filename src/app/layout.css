@@ -31,6 +31,7 @@
 }
 
 .nav .brand,
+.nav .nav-desktop,
 .nav .nav-categories {
   display: none;
 }
@@ -141,6 +142,10 @@
   .nav {
     overflow-y: auto;
     bottom: 0;
+  }
+
+  .nav .nav-desktop {
+    display: flex;
   }
 
   .nav .nav-categories {

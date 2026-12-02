@@ -79,7 +79,7 @@ export function icsFor(task: Task, now = new Date()): string {
   lines.push(`SUMMARY:${escapeText(task.title)}`)
   if (task.notes) lines.push(`DESCRIPTION:${escapeText(task.notes)}`)
   if (task.repeat) lines.push(`RRULE:${rrule(task.repeat)}`)
-  lines.push('BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${escapeText(task.title)}`, `TRIGGER:${task.time ? '-PT0M' : 'PT9H'}`, 'END:VALARM')
+  lines.push('BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${escapeText(task.title)}`, `TRIGGER:${task.remind !== undefined ? `-PT${task.remind}M` : task.time ? '-PT0M' : 'PT9H'}`, 'END:VALARM')
   lines.push('END:VEVENT', 'END:VCALENDAR')
   return lines.map(fold).join('\r\n') + '\r\n'
 }

@@ -55,6 +55,35 @@ export interface Task extends Base {
   order: number
   /** All occurrences of a repeating task share this id (the first task's id). */
   series?: string
+  /** Taken away by „Aufräumen“: kept only for the look back, hidden everywhere else. */
+  archived?: true
+  /** Calendar reminder, minutes before the time (whole-day tasks: before midnight). Absent: at the time / calendar default. */
+  remind?: number
+  /** A heading inside its list. */
+  sectionId?: string
+  /** Board card: a column of the board's own (see Task.columns). Without it, the status decides. */
+  column?: string
+  /** Board: its columns, in order. Absent: Offen, In Arbeit, Erledigt. */
+  columns?: BoardColumn[]
+}
+
+/** 'open', 'doing' and 'done' are the built-in columns; any other id is one of the board's own. */
+export interface BoardColumn {
+  id: string
+  name: string
+}
+
+export const DEFAULT_COLUMNS: BoardColumn[] = [
+  { id: 'open', name: 'Offen' },
+  { id: 'doing', name: 'In Arbeit' },
+  { id: 'done', name: 'Erledigt' },
+]
+
+/** A heading that groups the tasks of one list, e.g. „Level 1“. */
+export interface Section extends Base {
+  categoryId: string
+  name: string
+  order: number
 }
 
 /** Shared settings, the same on every device. id 'calendar': the Google calendar to fill. */

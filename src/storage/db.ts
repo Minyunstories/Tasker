@@ -13,6 +13,7 @@ interface TodoDB extends DBSchema {
   categories: { key: string; value: AllRecords['categories'][number] }
   tasks: { key: string; value: AllRecords['tasks'][number] }
   prefs: { key: string; value: AllRecords['prefs'][number] }
+  sections: { key: string; value: AllRecords['sections'][number] }
   syncState: { key: string; value: { repository: string; base: [string, string][] } }
 }
 
@@ -22,12 +23,14 @@ export const BLOCKED_EVENT = 'mt:blocked'
 let connection: Promise<IDBPDatabase<TodoDB>> | null = null
 
 export function db(): Promise<IDBPDatabase<TodoDB>> {
-  connection ??= openDB<TodoDB>('minyuntodo', 1, {
+  connection ??= openDB<TodoDB>('minyuntodo', 2, {
     upgrade(database, oldVersion) {
       if (oldVersion < 1) {
-        for (const store of RECORD_STORES) database.createObjectStore(store, { keyPath: 'id' })
+        for (const store of ['categories', 'tasks', 'prefs'] as const) database.createObjectStore(store, { keyPath: 'id' })
         database.createObjectStore('syncState', { keyPath: 'repository' })
       }
+      // Version 2: sections inside lists.
+      if (oldVersion < 2) database.createObjectStore('sections', { keyPath: 'id' })
     },
     // An older version of the app is still open in another window and holds the database.
     blocked() {

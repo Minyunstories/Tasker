@@ -1,8 +1,9 @@
+import { useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { formatDay, formatRepeat, today } from '../lib/dates'
+import { addDays, formatDay, formatRepeat, today } from '../lib/dates'
 import type { Category, Task } from '../model/types'
 import { subtasksOf } from '../model/views'
-import { setStatus } from '../storage/records'
+import { setStatus, updateTask } from '../storage/records'
 import { Icon } from '../ui/Icon'
 
 interface Props {
@@ -42,11 +43,26 @@ export function TaskRow({ task, all, categories, showDate = true, showCategory =
   const parent = task.parentId ? all.find((t) => t.id === task.parentId) : undefined
   const late = task.due && task.due < now && task.status !== 'done'
   const navigate = useNavigate()
+  const swipe = useSwipe({
+    right: () => void setStatus(task, task.status === 'done' ? 'open' : 'done', all),
+    left: () => {
+      if (task.status === 'done') return
+      const tomorrow = addDays(now, 1)
+      void updateTask(task, { due: task.due && task.due >= tomorrow ? addDays(task.due, 1) : tomorrow })
+    },
+  })
 
   return (
-    <li className={`task-row${task.status === 'done' ? ' done' : ''}`}>
+    <li className={`task-row-wrap${swipe.dx > 0 ? ' swipe-right' : swipe.dx < 0 ? ' swipe-left' : ''}`} {...swipe.handlers}>
+      <span className="swipe-hint swipe-hint-done" aria-hidden="true">
+        <Icon name="check" size={18} /> {task.status === 'done' ? 'Wieder offen' : 'Erledigt'}
+      </span>
+      <span className="swipe-hint swipe-hint-later" aria-hidden="true">
+        Morgen <Icon name="next" size={18} />
+      </span>
+      <div className={`task-row${task.status === 'done' ? ' done' : ''}${swipe.active ? ' swiping' : ''}`} style={swipe.dx ? { transform: `translateX(${swipe.dx}px)` } : undefined}>
       <CheckButton task={task} all={all} />
-      <button type="button" className="task-main" onClick={() => (task.board ? navigate(`/board/${task.id}`) : onOpen(task))}>
+      <button type="button" className="task-main" onClick={() => !swipe.justSwiped() && (task.board ? navigate(`/board/${task.id}`) : onOpen(task))}>
         <span className="task-title">
           {task.title}
           {task.status === 'doing' && <span className="doing-tag">In Arbeit</span>}
@@ -83,6 +99,11 @@ export function TaskRow({ task, all, categories, showDate = true, showCategory =
             </span>
           )}
         </span>
+        {subs.length > 0 && (
+          <span className="progress" role="progressbar" aria-label="Fortschritt" aria-valuemin={0} aria-valuemax={subs.length} aria-valuenow={doneSubs}>
+            <span style={{ width: `${(doneSubs / subs.length) * 100}%` }} />
+          </span>
+        )}
       </button>
       {showCategory && category && (
         <span className="task-cat" title={category.name}>
@@ -90,6 +111,7 @@ export function TaskRow({ task, all, categories, showDate = true, showCategory =
           <span className="task-cat-name">{category.name}</span>
         </span>
       )}
+      </div>
     </li>
   )
 }
@@ -104,4 +126,55 @@ export function TaskList(props: Omit<Props, 'task'> & { tasks: Task[]; empty?: s
       ))}
     </ul>
   )
+}
+
+const SWIPE_DONE = 80
+
+/** Touch only: swipe a row right to check it, left to move it to tomorrow. Up and down still scroll. */
+function useSwipe(actions: { right: () => void; left: () => void }) {
+  const [dx, setDx] = useState(0)
+  const [active, setActive] = useState(false)
+  const start = useRef<{ x: number; y: number; id: number; decided: boolean } | null>(null)
+  const swiped = useRef(0)
+
+  const end = (commit: boolean) => {
+    if (commit && start.current?.decided) {
+      swiped.current = Date.now()
+      if (dxRef.current >= SWIPE_DONE) actions.right()
+      else if (dxRef.current <= -SWIPE_DONE) actions.left()
+    }
+    start.current = null
+    setActive(false)
+    setDx(0)
+  }
+  const dxRef = useRef(0)
+  dxRef.current = dx
+
+  return {
+    dx,
+    active,
+    justSwiped: () => Date.now() - swiped.current < 400,
+    handlers: {
+      onPointerDown: (event: ReactPointerEvent<HTMLElement>) => {
+        if (event.pointerType !== 'touch') return
+        start.current = { x: event.clientX, y: event.clientY, id: event.pointerId, decided: false }
+      },
+      onPointerMove: (event: ReactPointerEvent<HTMLElement>) => {
+        const s = start.current
+        if (!s || event.pointerId !== s.id) return
+        const x = event.clientX - s.x
+        const y = event.clientY - s.y
+        if (!s.decided) {
+          if (Math.abs(y) > 10 && Math.abs(y) > Math.abs(x)) return end(false)
+          if (Math.abs(x) < 12 || Math.abs(x) < Math.abs(y) * 1.5) return
+          s.decided = true
+          setActive(true)
+          event.currentTarget.setPointerCapture(event.pointerId)
+        }
+        setDx(Math.max(-140, Math.min(140, x)))
+      },
+      onPointerUp: () => end(true),
+      onPointerCancel: () => end(false),
+    },
+  }
 }
