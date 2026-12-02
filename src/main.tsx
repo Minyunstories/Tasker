@@ -11,6 +11,10 @@ import { registerSW } from 'virtual:pwa-register'
 import { AppRoutes } from './App'
 import { announceUpdate, UpdateNotice } from './app/UpdateNotice'
 import { SyncProvider } from './sync/SyncProvider'
+import { finishRedirect } from './calendar/google'
+
+// Back from the Google sign-in (phones): take the token out of the address before the router reads it.
+finishRedirect()
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

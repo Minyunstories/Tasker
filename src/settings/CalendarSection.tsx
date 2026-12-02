@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { TodoSnapshot } from '../app/useTodos'
-import { createCalendar, forgetToken, signIn, storedToken } from '../calendar/google'
+import { createCalendar, forgetToken, preloadSignIn, prefersRedirect, redirectUri, signIn, signInByRedirect, storedToken, takeRedirectResult } from '../calendar/google'
 import { useCalendarStatus } from '../calendar/useCalendarMirror'
 import { putRecords } from '../storage/db'
 
@@ -22,9 +22,31 @@ export function CalendarSection({ data }: { data: TodoSnapshot }) {
 
   const savePref = (patch: Partial<NonNullable<typeof pref>>) => putRecords('prefs', [{ id: 'calendar', updatedAt: '', ...pref, ...patch }])
 
-  const connect = async () => {
-    const id = clientId.trim() || pref?.clientId
+  const redirect = prefersRedirect()
+  useEffect(() => {
+    if (!redirect) preloadSignIn()
+  }, [redirect])
+
+  // Back from Google on a phone: finish what was started.
+  const handled = useRef(false)
+  useEffect(() => {
+    if (handled.current || !data.loaded) return
+    handled.current = true
+    const result = takeRedirectResult()
+    if (!result) return
+    if (result.error) {
+      setMessage(`Google hat die Anmeldung nicht bestätigt (${result.error}). Prüfe, ob ${redirectUri()} in Google als „Autorisierte Weiterleitungs-URI“ eingetragen ist.`)
+      return
+    }
+    if (result.then === 'connect') void connect(result.clientId)
+    else status.run()
+    // Runs once, when the data is there.
+  }, [data.loaded])
+
+  const connect = async (fromRedirect?: string) => {
+    const id = fromRedirect ?? (clientId.trim() || pref?.clientId)
     if (!id) return setMessage('Es fehlt die Client-ID aus deinem Google-Projekt.')
+    if (!storedToken() && redirect) return signInByRedirect(id, 'connect')
     setBusy(true)
     setMessage(null)
     try {
@@ -33,7 +55,7 @@ export function CalendarSection({ data }: { data: TodoSnapshot }) {
       await savePref({ clientId: id, calendarId, enabled: true })
       status.run()
     } catch (error) {
-      setMessage(`Das hat nicht geklappt: ${(error as Error).message}. Prüfe die Client-ID und ob diese Adresse in Google als „Autorisierter JavaScript-Ursprung“ eingetragen ist.`)
+      setMessage(`Das hat nicht geklappt: ${(error as Error).message}. Prüfe die Client-ID und ob ${window.location.origin} in Google als „Autorisierter JavaScript-Ursprung“ eingetragen ist.`)
     } finally {
       setBusy(false)
     }
@@ -41,6 +63,7 @@ export function CalendarSection({ data }: { data: TodoSnapshot }) {
 
   const login = async () => {
     if (!pref?.clientId) return
+    if (redirect) return signInByRedirect(pref.clientId, 'login')
     setBusy(true)
     try {
       await signIn(pref.clientId)
@@ -123,6 +146,7 @@ export function CalendarSection({ data }: { data: TodoSnapshot }) {
           </li>
           <li>
             „Anmeldedaten“ → „Anmeldedaten erstellen“ → „OAuth-Client-ID“ → Typ „Webanwendung“. Bei „Autorisierte JavaScript-Quellen“ eintragen: <code>{window.location.origin}</code>
+            . Bei „Autorisierte Weiterleitungs-URIs“ (für die Anmeldung auf dem Handy): <code>{redirectUri()}</code>
           </li>
           <li>Die Client-ID kopieren und oben einfügen. Sie gilt dann für alle deine Geräte.</li>
         </ol>

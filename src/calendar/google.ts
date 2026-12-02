@@ -57,6 +57,11 @@ function loadGis(): Promise<void> {
   return script
 }
 
+/** Loads Google's sign-in script ahead, so a tap can open the sign-in window at once. */
+export function preloadSignIn(): void {
+  void loadGis().catch(() => {})
+}
+
 export function storedToken(): string | null {
   try {
     const saved = JSON.parse(localStorage.getItem(TOKEN_KEY) ?? 'null') as { token: string; until: number } | null
@@ -87,6 +92,81 @@ export async function signIn(clientId: string): Promise<string> {
     })
     client.requestAccessToken({ prompt: '' })
   })
+}
+
+// ---- Sign-in by leaving the page (phones) ----
+// A sign-in window does not work reliably in an installed app on a phone (iPhone above all):
+// there the app goes to Google itself and Google sends it back with the token in the address.
+
+const RETURN_KEY = 'mt.gcal.return'
+
+/** Phones and installed apps sign in by going to Google and back. */
+export function prefersRedirect(): boolean {
+  const media = (query: string) => typeof window.matchMedia === 'function' && window.matchMedia(query).matches
+  return media('(display-mode: standalone)') || media('(pointer: coarse)') || /iPhone|iPad|Android/i.test(navigator.userAgent)
+}
+
+/** The address Google sends back to; it must be entered in the Google project. */
+export function redirectUri(): string {
+  return `${window.location.origin}${window.location.pathname}`
+}
+
+export type AfterSignIn = 'connect' | 'login'
+
+export function signInByRedirect(clientId: string, then: AfterSignIn): void {
+  const state = crypto.randomUUID()
+  localStorage.setItem(RETURN_KEY, JSON.stringify({ state, hash: window.location.hash || '#/', then, clientId }))
+  const params = new URLSearchParams({
+    client_id: clientId,
+    redirect_uri: redirectUri(),
+    response_type: 'token',
+    scope: SCOPE,
+    include_granted_scopes: 'true',
+    state,
+  })
+  window.location.assign(`https://accounts.google.com/o/oauth2/v2/auth?${params}`)
+}
+
+export interface RedirectResult {
+  then: AfterSignIn
+  clientId: string
+  error?: string
+}
+
+let lastResult: RedirectResult | null = null
+
+/**
+ * Runs once before the app starts: takes Google's answer out of the address, keeps the token
+ * and puts back the page that was open. Returns null when there is no answer.
+ */
+export function finishRedirect(): RedirectResult | null {
+  const hash = window.location.hash
+  if (!/[#&](access_token|error)=/.test(hash)) return null
+  const answer = new URLSearchParams(hash.replace(/^#\/?/, ''))
+  let saved: { state: string; hash: string; then: AfterSignIn; clientId: string } | null = null
+  try {
+    saved = JSON.parse(localStorage.getItem(RETURN_KEY) ?? 'null')
+  } catch {
+    saved = null
+  }
+  localStorage.removeItem(RETURN_KEY)
+  window.history.replaceState(null, '', `${window.location.pathname}${saved?.hash ?? '#/'}`)
+  if (!saved || answer.get('state') !== saved.state) return null
+  const token = answer.get('access_token')
+  if (token) {
+    localStorage.setItem(TOKEN_KEY, JSON.stringify({ token, until: Date.now() + Number(answer.get('expires_in') ?? 3600) * 1000 }))
+    lastResult = { then: saved.then, clientId: saved.clientId }
+  } else {
+    lastResult = { then: saved.then, clientId: saved.clientId, error: answer.get('error') ?? 'Anmeldung abgebrochen' }
+  }
+  return lastResult
+}
+
+/** What the last return from Google brought; read once. */
+export function takeRedirectResult(): RedirectResult | null {
+  const result = lastResult
+  lastResult = null
+  return result
 }
 
 // ---- Calendar API ----

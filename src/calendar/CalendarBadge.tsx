@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { TodoSnapshot } from '../app/useTodos'
 import { Icon } from '../ui/Icon'
-import { signIn } from './google'
+import { prefersRedirect, signIn, signInByRedirect } from './google'
 import { useCalendarStatus } from './useCalendarMirror'
 
 /** Shown only when the calendar needs a tap: Google wants a fresh sign-in about every hour. */
@@ -19,6 +19,7 @@ export function CalendarBadge({ data }: { data: TodoSnapshot }) {
       aria-label={calendar.state === 'error' ? `Kalender: ${calendar.message}` : 'Kalender abgleichen: bei Google anmelden'}
       onClick={async () => {
         if (calendar.state === 'error' || !clientId) return calendar.run()
+        if (prefersRedirect()) return signInByRedirect(clientId, 'login')
         setBusy(true)
         try {
           await signIn(clientId)
