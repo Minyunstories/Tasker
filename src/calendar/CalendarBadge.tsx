@@ -31,7 +31,7 @@ export function CalendarBadge({ data }: { data: TodoSnapshot }) {
       }}
     >
       <Icon name="calendarPlus" size={20} />
-      <span className="calendar-badge-text">Kalender</span>
+      <span className="calendar-badge-dot" aria-hidden="true" />
     </button>
   )
 }

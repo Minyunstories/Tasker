@@ -265,3 +265,10 @@
 .nav a.sync-status.active {
   background: transparent;
 }
+
+/* Phone: room for the calendar icon beside the sync icon. */
+@media (max-width: 799px) {
+  .layout:has(.calendar-badge) .page-head {
+    margin-right: 5.25rem;
+  }
+}

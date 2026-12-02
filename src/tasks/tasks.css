@@ -605,18 +605,38 @@ input[type='time']:disabled {
   margin-right: 0.3rem;
 }
 
+/* Only an icon with a dot, so it fits beside the sync icon next to the app name and on the phone. */
 .calendar-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
   min-height: 40px;
-  padding: 0 0.6rem;
+  padding: 0;
   border-radius: 12px;
-  border-color: rgba(242, 193, 78, 0.5);
+  border-color: transparent;
   color: var(--warn);
   background: rgba(12, 17, 24, 0.85);
-  font-size: 13px;
-  font-weight: 700;
+}
+
+.calendar-badge-dot {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--warn);
+  box-shadow: 0 0 0 2px var(--nav-bg);
+}
+
+.calendar-badge.calendar-error {
+  color: var(--danger);
+}
+
+.calendar-badge.calendar-error .calendar-badge-dot {
+  background: var(--danger);
 }
 
 .calendar-idle .sync-dot {
