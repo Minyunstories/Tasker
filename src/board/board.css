@@ -43,7 +43,7 @@ body.dragging .board {
 
 .column.drop-here {
   border-color: var(--accent);
-  background: #17222c;
+  background: #152230;
 }
 
 .column h2 {
@@ -61,7 +61,7 @@ body.dragging .board {
 }
 
 .column-doing h2 {
-  color: #8cc3ff;
+  color: #c9a2ff;
 }
 
 .column-done h2 {

@@ -1,6 +1,6 @@
 :root {
   color-scheme: dark;
-  /* Minze: deep night blue, soft round cards, fresh mint green. */
+  /* Deep night blue and soft round cards as in the budget app; sky blue instead of its mint. */
   --bg: #0c1118;
   --surface: #151c26;
   --surface-2: #1c2532;
@@ -11,19 +11,19 @@
   --text-strong: #f5f8fc;
   --text-muted: #94a2b4;
   --text-soft: #b9c4d2;
-  --accent: #3ddc97;
-  --accent-soft: rgba(61, 220, 151, 0.15);
-  --link-line: rgba(61, 220, 151, 0.65);
-  --primary: #3ddc97;
-  --primary-hover: #6be8b1;
-  --primary-ink: #04140d;
+  --accent: #4fb3f6;
+  --accent-soft: rgba(79, 179, 246, 0.15);
+  --link-line: rgba(79, 179, 246, 0.65);
+  --primary: #4fb3f6;
+  --primary-hover: #7cc7f9;
+  --primary-ink: #03121c;
   --danger: #ff9a8e;
   --danger-soft: rgba(255, 122, 107, 0.16);
   --ok: #3ddc97;
   --warn: #f2c14e;
   --nav-bg: #0a0e14;
   --line: #1a2230;
-  --accent-line: #245046;
+  --accent-line: #1f4866;
   --chip-text: #d3dce8;
   --font-ui: 'Plus Jakarta Sans', system-ui, sans-serif;
   --radius: 20px;
