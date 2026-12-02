@@ -1,0 +1,149 @@
+.board-hint {
+  margin: -0.6rem 0 0.75rem;
+}
+
+.board {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(260px, 84vw);
+  gap: 0.75rem;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  margin: 0 -0.75rem;
+  padding: 0 0.75rem 1rem;
+  align-items: stretch;
+}
+
+body.dragging .board {
+  scroll-snap-type: none;
+}
+
+@media (min-width: 800px) {
+  .board {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    overflow: visible;
+    margin: 0;
+    padding: 0 0 1rem;
+  }
+}
+
+.column {
+  scroll-snap-align: start;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.75rem;
+  display: grid;
+  gap: 0.5rem;
+  align-content: start;
+  min-height: 55vh;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.column.drop-here {
+  border-color: var(--accent);
+  background: #17222c;
+}
+
+.column h2 {
+  margin: 0 0 0.25rem;
+  font-size: 14px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.column h2 .count {
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.column-doing h2 {
+  color: #8cc3ff;
+}
+
+.column-done h2 {
+  color: var(--text-muted);
+}
+
+.cards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+  min-height: 40px;
+}
+
+.card {
+  display: grid;
+  gap: 0.3rem;
+  width: 100%;
+  text-align: left;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 0.65rem 0.75rem;
+  min-height: 48px;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  cursor: grab;
+}
+
+.card-title {
+  font-size: 15px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.card.done .card-title {
+  text-decoration: line-through;
+  color: var(--text-muted);
+}
+
+.lifted-source .card {
+  opacity: 0.3;
+}
+
+.ghost-card {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 100;
+  pointer-events: none;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
+  border-color: var(--accent);
+  cursor: grabbing;
+}
+
+.drop-line {
+  height: 3px;
+  border-radius: 3px;
+  background: var(--accent);
+  margin: -0.1rem 0 0.4rem;
+  list-style: none;
+}
+
+body.dragging {
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grabbing;
+}
+
+.add-card {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+.add-card-form {
+  display: grid;
+  gap: 0.4rem;
+}
