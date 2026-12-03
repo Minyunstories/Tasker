@@ -100,15 +100,20 @@ export async function signIn(clientId: string): Promise<string> {
 
 const RETURN_KEY = 'mt.gcal.return'
 
-/** Phones and installed apps sign in by going to Google and back. */
+/** Phones sign in by going to Google and back. */
 export function prefersRedirect(): boolean {
   const media = (query: string) => typeof window.matchMedia === 'function' && window.matchMedia(query).matches
-  return media('(display-mode: standalone)') || media('(pointer: coarse)') || /iPhone|iPad|Android/i.test(navigator.userAgent)
+  // Only phones and tablets: an app installed on the PC opens Google's window fine.
+  return /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (media('(pointer: coarse)') && !media('(any-pointer: fine)'))
 }
 
 /** The address Google sends back to; it must be entered in the Google project. */
 export function redirectUri(): string {
-  return `${window.location.origin}${window.location.pathname}`
+  // Always the same address, however the app was opened (/tasker, /Tasker/index.html …).
+  let path = window.location.pathname.replace(/index\.html$/, '')
+  if (!path.endsWith('/')) path += '/'
+  if (window.location.hostname === 'minyunstories.github.io') path = '/Tasker/'
+  return `${window.location.origin}${path}`
 }
 
 export type AfterSignIn = 'connect' | 'login'
